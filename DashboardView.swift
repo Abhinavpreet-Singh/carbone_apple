@@ -36,6 +36,25 @@ struct DashboardView: View {
                                     .offset(y: appear ? 0 : 12)
                                     .animation(.easeOut(duration: 0.55).delay(0.1), value: appear)
 
+                                // Portfolio chart (2+ projects)
+                                if store.projects.count >= 2 {
+                                    PortfolioChartSection()
+                                        .environmentObject(store)
+                                        .padding(.horizontal, 20)
+                                        .opacity(appear ? 1 : 0)
+                                        .offset(y: appear ? 0 : 12)
+                                        .animation(.easeOut(duration: 0.55).delay(0.15), value: appear)
+                                }
+
+                                // Organic farming promo card
+                                if store.projects.allSatisfy({ $0.practice != .organic && $0.practice != .agroecological }) {
+                                    OrganicPromoCard { activeTab = .calculator }
+                                        .padding(.horizontal, 20)
+                                        .opacity(appear ? 1 : 0)
+                                        .offset(y: appear ? 0 : 10)
+                                        .animation(.easeOut(duration: 0.55).delay(0.18), value: appear)
+                                }
+
                                 // Projects
                                 VStack(spacing: 14) {
                                     HStack {
@@ -431,5 +450,134 @@ private struct DetailMetric: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .carboneCard(padding: 16, corner: 14)
+    }
+}
+
+// MARK: - Portfolio Chart (2+ projects)
+private struct PortfolioChartSection: View {
+    @EnvironmentObject var store: CarboneStore
+
+    var body: some View {
+        let sorted = store.projects
+            .map { ($0, $0.result(country: store.userCountry).verifiedAnnual) }
+            .sorted { $0.1 > $1.1 }
+        let maxVal = sorted.first?.1 ?? 1
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Portfolio Overview")
+                    .font(CarboneFont.subheading(14))
+                    .foregroundColor(CarboneTheme.textPrimary)
+                Spacer()
+                Text("tCO₂ / yr")
+                    .font(CarboneFont.label(11))
+                    .foregroundColor(CarboneTheme.textMuted)
+            }
+
+            VStack(spacing: 10) {
+                ForEach(sorted, id: \.0.id) { project, credits in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(project.name)
+                                .font(CarboneFont.label(12))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                                .lineLimit(1)
+                            Spacer()
+                            Text(String(format: "%.2f", credits))
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundColor(CarboneTheme.leafGreen)
+                        }
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(CarboneTheme.leafGreen.opacity(0.1))
+                                    .frame(width: geo.size.width, height: 8)
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [CarboneTheme.leafGreen.opacity(0.7), CarboneTheme.mintAccent],
+                                            startPoint: .leading, endPoint: .trailing)
+                                    )
+                                    .frame(width: geo.size.width * CGFloat(credits / maxVal), height: 8)
+                            }
+                        }
+                        .frame(height: 8)
+                    }
+                }
+            }
+
+            // Total
+            HStack {
+                Spacer()
+                Text("Total  ")
+                    .font(CarboneFont.label(11))
+                    .foregroundColor(CarboneTheme.textMuted)
+                + Text(String(format: "%.2f tCO₂/yr", store.totalCredits))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(CarboneTheme.leafGreen)
+            }
+        }
+        .padding(16)
+        .background(CarboneTheme.cardBG)
+        .cornerRadius(16)
+        .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
+    }
+}
+
+// MARK: - Organic Farming Promo Card
+private struct OrganicPromoCard: View {
+    let onTap: () -> Void
+    @State private var shimmer = false
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(CarboneTheme.leafGreen.opacity(0.15))
+                        .frame(width: 52, height: 52)
+                    Image(systemName: "leaf.circle.fill")
+                        .font(.system(size: 28))
+                        .foregroundColor(CarboneTheme.leafGreen)
+                        .scaleEffect(shimmer ? 1.05 : 1.0)
+                        .animation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true), value: shimmer)
+                }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text("Organic Farming = More Credits")
+                            .font(CarboneFont.subheading(13))
+                            .foregroundColor(CarboneTheme.textPrimary)
+                        Text("1.40×")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(CarboneTheme.leafGreen)
+                            .cornerRadius(6)
+                    }
+                    Text("Organic practices boost your sequestration rate by 40%. Tap to estimate your organic project.")
+                        .font(CarboneFont.body(12))
+                        .foregroundColor(CarboneTheme.textMuted)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12))
+                    .foregroundColor(CarboneTheme.leafGreen.opacity(0.5))
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(CarboneTheme.leafGreen.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(CarboneTheme.leafGreen.opacity(0.22), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .onAppear { shimmer = true }
     }
 }

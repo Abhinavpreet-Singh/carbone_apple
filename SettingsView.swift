@@ -176,6 +176,19 @@ struct SettingsView: View {
                         .opacity(appear ? 1 : 0)
                         .animation(.easeOut(duration: 0.55).delay(0.25), value: appear)
 
+                        // Future Scope
+                        VStack(spacing: 0) {
+                            SectionHeader("Future Scope", subtitle: "What's coming next")
+                                .padding(.horizontal, 20)
+                                .padding(.top, 28)
+                                .padding(.bottom, 12)
+
+                            FutureScopeCard()
+                                .padding(.horizontal, 20)
+                        }
+                        .opacity(appear ? 1 : 0)
+                        .animation(.easeOut(duration: 0.55).delay(0.3), value: appear)
+
                         Spacer().frame(height: 90)
                     }
                 }
@@ -298,5 +311,91 @@ private struct SettingsRow<Trailing: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
+    }
+}
+
+// MARK: - Future Scope Card
+private struct FutureScopeCard: View {
+    private let items: [(String, String, String, Color)] = [
+        ("link.circle.fill",    "Blockchain Credit Certificates",
+         "Each verified carbon credit will be minted as a tamper-proof NFT on a public ledger, ensuring permanent, auditable ownership records.",
+         Color(hex: "#6366F1")),
+        ("wallet.pass.fill",    "On-Chain Wallet & Transfers",
+         "Farmers will hold credits in a self-custody wallet. Buy, sell, or transfer credits peer-to-peer without intermediaries — gas fees covered by platform.",
+         CarboneTheme.goldWarm),
+        ("qrcode.viewfinder",   "Smart Contract Verification",
+         "Verification milestones (baseline, monitoring, audit) trigger automatic smart-contract payouts to project owners — no delays, no manual settlement.",
+         CarboneTheme.mintAccent),
+        ("network",             "Decentralised Registry",
+         "A public registry replaces closed-silo databases. Anyone can verify a credit's origin, vintage, and retirement status using only a QR code or project ID.",
+         CarboneTheme.forestMid),
+        ("chart.line.uptrend.xyaxis.circle.fill", "Live Market Price Feed",
+         "Real-time carbon price feeds from global exchanges will power dynamic pricing, helping farmers decide the optimal time to list their credits.",
+         CarboneTheme.leafGreen),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Banner
+            HStack(spacing: 12) {
+                Image(systemName: "clock.badge.questionmark")
+                    .font(.system(size: 18))
+                    .foregroundColor(.white.opacity(0.85))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("COMING SOON")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(2)
+                        .foregroundColor(.white.opacity(0.7))
+                    Text("Blockchain-Powered Carbon Credits")
+                        .font(CarboneFont.subheading(14))
+                        .foregroundColor(.white)
+                }
+                Spacer()
+            }
+            .padding(16)
+            .background(
+                LinearGradient(
+                    colors: [CarboneTheme.forestDark, Color(hex: "#1a2e3b")],
+                    startPoint: .leading, endPoint: .trailing)
+            )
+
+            // Items
+            VStack(spacing: 0) {
+                ForEach(items, id: \.1) { icon, title, detail, color in
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 9)
+                                    .fill(color.opacity(0.1))
+                                    .frame(width: 34, height: 34)
+                                Image(systemName: icon)
+                                    .font(.system(size: 15))
+                                    .foregroundColor(color)
+                            }
+                            .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(title)
+                                    .font(CarboneFont.subheading(13))
+                                    .foregroundColor(CarboneTheme.textPrimary)
+                                Text(detail)
+                                    .font(CarboneFont.body(12))
+                                    .foregroundColor(CarboneTheme.textMuted)
+                                    .lineSpacing(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+
+                        if title != items.last?.1 {
+                            Divider().padding(.leading, 62)
+                        }
+                    }
+                }
+            }
+            .background(Color.white)
+        }
+        .cornerRadius(16)
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
     }
 }

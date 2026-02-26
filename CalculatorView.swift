@@ -104,6 +104,7 @@ struct CalculatorView: View {
                                     ResultsView(
                                         result: currentResult,
                                         projectName: projectName,
+                                        practice: practice,
                                         onSave: saveProject,
                                         onReset: reset
                                     )

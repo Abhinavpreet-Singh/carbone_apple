@@ -51,7 +51,7 @@ struct LearnView: View {
                             // Quick tags
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
-                                    ForEach(["All", "Basics", "Science", "Markets", "Farming", "Process", "Blue Carbon", "Access"], id: \.self) { tag in
+                                    ForEach(["All", "Basics", "Science", "Markets", "Farming", "Process", "Wetlands", "Access"], id: \.self) { tag in
                                         Button {
                                             searchText = tag == "All" ? "" : tag
                                         } label: {
@@ -67,6 +67,11 @@ struct LearnView: View {
                                 }
                             }
                             
+                            // Organic spotlight
+                            if searchText.isEmpty {
+                                OrganicSpotlightBanner()
+                            }
+
                             // Cards
                             if filteredCards.isEmpty {
                                 VStack(spacing: 12) {
@@ -296,5 +301,85 @@ private struct CarbonFactBanner: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Organic Spotlight Banner
+private struct OrganicSpotlightBanner: View {
+    private let practices: [(String, String, String)] = [
+        ("Conventional",    "×1.00", "Baseline — no bonus credits"),
+        ("No-Till / Conservation", "×1.25", "+25% more credits vs conventional"),
+        ("Organic",         "×1.40", "+40% credits + premium buyer demand"),
+        ("Agroecological",  "×1.60", "+60% credits — highest soil carbon"),
+        ("Reforestation",   "×2.00", "×2 base rate — tree planting projects"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.up.right.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundColor(CarboneTheme.leafGreen)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Farming Practice Multipliers")
+                        .font(CarboneFont.subheading(14))
+                        .foregroundColor(CarboneTheme.textPrimary)
+                    Text("How your practice affects carbon credit earnings")
+                        .font(CarboneFont.label(11))
+                        .foregroundColor(CarboneTheme.textMuted)
+                }
+            }
+
+            VStack(spacing: 0) {
+                ForEach(practices, id: \.0) { name, mult, note in
+                    let isOrganic = name == "Organic"
+                    HStack(spacing: 12) {
+                        Text(mult)
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundColor(isOrganic ? .white : CarboneTheme.leafGreen)
+                            .frame(width: 44)
+                            .padding(.vertical, 4)
+                            .background(isOrganic ? CarboneTheme.leafGreen : CarboneTheme.leafGreen.opacity(0.1))
+                            .cornerRadius(8)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name)
+                                .font(CarboneFont.subheading(12))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            Text(note)
+                                .font(CarboneFont.label(11))
+                                .foregroundColor(isOrganic ? CarboneTheme.leafGreen : CarboneTheme.textMuted)
+                        }
+                        Spacer()
+                        if isOrganic {
+                            Text("RECOMMENDED")
+                                .font(.system(size: 9, weight: .heavy))
+                                .tracking(0.5)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(CarboneTheme.leafGreen)
+                                .cornerRadius(6)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(isOrganic ? CarboneTheme.leafGreen.opacity(0.05) : Color.clear)
+                    if name != "Reforestation" { Divider().padding(.leading, 12) }
+                }
+            }
+            .background(Color.white)
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.04), radius: 4, y: 2)
+
+            Text("Organic farming also attracts premium buyers who pay 15–30% above market rate for certified organic carbon credits.")
+                .font(CarboneFont.body(12))
+                .foregroundColor(CarboneTheme.textMuted)
+                .lineSpacing(2)
+        }
+        .padding(16)
+        .background(CarboneTheme.leafGreen.opacity(0.05))
+        .cornerRadius(16)
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(CarboneTheme.leafGreen.opacity(0.2), lineWidth: 1))
     }
 }
