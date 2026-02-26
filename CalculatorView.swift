@@ -368,38 +368,70 @@ struct LandDetailsStep: View {
             SectionHeader("Land Details", subtitle: "Your land type and farming practice")
             
             // Area input
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 10) {
                 FieldLabel("Land Area")
-                HStack(spacing: 10) {
-                    TextField("Enter area", text: $areaText)
-                        .keyboardType(.decimalPad)
-                        .fieldStyle()
-                    Picker("Unit", selection: $unit) {
-                        ForEach(AreaUnit.allCases) {
-                            Text($0.rawValue).tag($0)
+
+                // Manual entry (always available, works offline)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Enter manually")
+                        .font(CarboneFont.label(11))
+                        .foregroundColor(CarboneTheme.textMuted)
+                    HStack(spacing: 10) {
+                        TextField("0.0", text: $areaText)
+                            .keyboardType(.decimalPad)
+                            .fieldStyle()
+                        Picker("Unit", selection: $unit) {
+                            ForEach(AreaUnit.allCases) {
+                                Text($0.rawValue).tag($0)
+                            }
                         }
+                        .pickerStyle(.menu)
+                        .tint(CarboneTheme.forestMid)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(CarboneTheme.sandLight)
+                        .cornerRadius(10)
                     }
-                    .pickerStyle(.menu)
-                    .tint(CarboneTheme.forestMid)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(CarboneTheme.sandLight)
-                    .cornerRadius(10)
                 }
+
+                // Divider
+                HStack(spacing: 12) {
+                    Rectangle().fill(CarboneTheme.border).frame(height: 1)
+                    Text("or use map").font(CarboneFont.label(11)).foregroundColor(CarboneTheme.textMuted)
+                    Rectangle().fill(CarboneTheme.border).frame(height: 1)
+                }
+                .padding(.vertical, 4)
+
+                // Map-based area calculation
                 Button {
                     showMapPicker = true
                 } label: {
-                    Label("Calculate Area on Map  ·  Interactive", systemImage: "map.fill")
-                        .font(CarboneFont.label(12))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(CarboneTheme.forestMid)
-                        .cornerRadius(12)
+                    HStack(spacing: 8) {
+                        Image(systemName: "map.fill")
+                            .font(.system(size: 13))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Draw Boundaries on Map")
+                                .font(CarboneFont.subheading(13))
+                            Text("Auto-calculates area & fills location")
+                                .font(CarboneFont.label(10))
+                                .opacity(0.75)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11))
+                            .opacity(0.6)
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(CarboneTheme.forestMid)
+                    .cornerRadius(12)
                 }
-                Text("Tip: Use the map tool to draw your land boundaries and get precise area.")
-                    .font(CarboneFont.label(11))
-                    .foregroundColor(CarboneTheme.textMuted)
+                if !areaText.isEmpty {
+                    Label("Area set: \(areaText) \(unit.rawValue)", systemImage: "checkmark.circle.fill")
+                        .font(CarboneFont.label(11))
+                        .foregroundColor(CarboneTheme.success)
+                }
             }
             
             Divider()

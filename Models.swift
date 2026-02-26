@@ -224,12 +224,13 @@ struct CarbonProject: Identifiable, Codable {
 final class CarboneStore: ObservableObject {
     @Published var projects: [CarbonProject] = []
     @Published var activeTab: AppTab = .dashboard
-    
+    @Published var displayName: String = ""
+    @Published var userRole:    String = ""
+
     private let saveKey = "carbone_projects_v2"
-    
+
     init() {
         load()
-        if projects.isEmpty { seedSampleData() }
     }
     
     // MARK: CRUD
@@ -267,38 +268,6 @@ final class CarboneStore: ObservableObject {
            let decoded = try? JSONDecoder().decode([CarbonProject].self, from: data) {
             projects = decoded
         }
-    }
-    
-    private func seedSampleData() {
-        projects = [
-            CarbonProject(
-                name: "Village North Farm – 2025",
-                location: "Punjab, India",
-                areaValue: 2.5, unit: .hectares,
-                landCategory: .cropland,
-                practice: .noTill,
-                creditTier: .verified,
-                customPrice: 0,
-                timeHorizon: 10,
-                status: .verified,
-                createdAt: Date().addingTimeInterval(-86400 * 120),
-                progressPercent: 1.0
-            ),
-            CarbonProject(
-                name: "Agroforestry Project Alpha",
-                location: "Karnataka, India",
-                areaValue: 1.8, unit: .hectares,
-                landCategory: .agroforestry,
-                practice: .organic,
-                creditTier: .gold,
-                customPrice: 0,
-                timeHorizon: 10,
-                status: .pending,
-                createdAt: Date().addingTimeInterval(-86400 * 60),
-                progressPercent: 0.75
-            )
-        ]
-        save()
     }
 }
 

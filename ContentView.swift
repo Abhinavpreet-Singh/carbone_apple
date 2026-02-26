@@ -1,19 +1,65 @@
 import SwiftUI
 
+// MARK: - App Phase
+private enum AppPhase {
+    case splash
+    case onboarding
+    case tutorial
+    case app
+}
+
 // MARK: - Root Content View
 struct ContentView: View {
     @StateObject private var store = CarboneStore()
-    @AppStorage("carbone_onboarded") private var isOnboarded = false
+    @AppStorage("carbone_username") private var savedUsername = ""
+    @AppStorage("carbone_role")     private var savedRole     = ""
+
+    @State private var phase: AppPhase = .splash
     @State private var activeTab: AppTab = .dashboard
-    
+
     var body: some View {
-        if !isOnboarded {
-            LandingView(isOnboarded: $isOnboarded)
+        ZStack {
+            switch phase {
+            case .splash:
+                SplashView {
+                    withAnimation(.easeIn(duration: 0.25)) {
+                        // If user already onboarded → skip onboarding
+                        phase = savedUsername.isEmpty ? .onboarding : .app
+                    }
+                }
                 .transition(.opacity)
-        } else {
-            MainTabView(activeTab: $activeTab)
-                .environmentObject(store)
+                .zIndex(2)
+
+            case .onboarding:
+                OnboardingView { name, role in
+                    savedUsername = name
+                    savedRole     = role.rawValue
+                    store.displayName = name
+                    store.userRole    = role.rawValue
+                    withAnimation(.easeInOut(duration: 0.45)) { phase = .tutorial }
+                }
                 .transition(.opacity)
+                .zIndex(1)
+
+            case .tutorial:
+                TutorialView {
+                    withAnimation(.easeInOut(duration: 0.45)) { phase = .app }
+                }
+                .transition(.opacity)
+                .zIndex(1)
+
+            case .app:
+                MainTabView(activeTab: $activeTab)
+                    .environmentObject(store)
+                    .transition(.opacity)
+                    .zIndex(0)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: phase)
+        .onAppear {
+            // Hydrate store with persisted user info
+            store.displayName = savedUsername
+            store.userRole    = savedRole
         }
     }
 }
