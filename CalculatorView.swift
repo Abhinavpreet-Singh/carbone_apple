@@ -84,8 +84,7 @@ struct CalculatorView: View {
                                 case .projectInfo:
                                     ProjectInfoStep(
                                         name: $projectName,
-                                        location: $locationText,
-                                        showMapPicker: $showMapPicker
+                                        location: $locationText
                                     )
                                 case .landDetails:
                                     LandDetailsStep(
@@ -201,7 +200,7 @@ private struct CalcHeaderBar: View {
             // Title bar
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("🌿 BlueCarbon Estimator")
+                    Text("Carbon Credit Estimator")
                         .font(CarboneFont.heading(20))
                         .foregroundColor(CarboneTheme.textOnDark)
                     Text("Carbon & Revenue Calculator")
@@ -310,46 +309,25 @@ private struct LivePreviewCard: View {
 struct ProjectInfoStep: View {
     @Binding var name: String
     @Binding var location: String
-    @Binding var showMapPicker: Bool
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SectionHeader("Project Info", subtitle: "Name your project and location")
-            
+
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Project Name")
                 TextField("e.g. Village North Farm 2025", text: $name)
                     .fieldStyle()
             }
-            
+
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Location")
                 TextField("e.g. Punjab, India", text: $location)
                     .fieldStyle()
-            }
-            
-            // Map teaser button
-            Button {
-                showMapPicker = true
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "map.fill")
-                        .font(.system(size: 16))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Pick on Map")
-                            .font(CarboneFont.subheading(14))
-                        Text("Draw boundary & auto-measure area")
-                            .font(CarboneFont.label(11))
-                            .opacity(0.7)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                }
-                .foregroundColor(CarboneTheme.textOnDark)
-                .padding(14)
-                .background(CarboneTheme.forestMid)
-                .cornerRadius(14)
+                Text("On the next step you can draw your boundaries on a map or enter area manually.")
+                    .font(CarboneFont.label(11))
+                    .foregroundColor(CarboneTheme.textMuted)
+                    .lineSpacing(2)
             }
         }
         .carboneCard()

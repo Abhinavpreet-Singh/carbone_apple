@@ -50,6 +50,12 @@ struct MarketView: View {
                             .opacity(appear ? 1 : 0)
                             .animation(.easeOut(duration: 0.6).delay(0.3), value: appear)
 
+                        // Corporate buyers
+                        CorporateBuyersSection()
+                            .padding(.top, 28)
+                            .opacity(appear ? 1 : 0)
+                            .animation(.easeOut(duration: 0.6).delay(0.4), value: appear)
+
                         Spacer().frame(height: 90)
                     }
                 }
@@ -259,7 +265,92 @@ private struct ExchangeCard: View {
     }
 }
 
-// MARK: - How It Works
+// MARK: - Corporate Buyers
+private struct CorporateBuyersSection: View {
+    private let buyers: [(String, String, String)] = [
+        ("building.2.fill",   "Energy & Industry",      "Oil, cement, and steel companies buy compliance credits to meet mandatory caps under national ETS schemes."),
+        ("airplane",          "Airlines & Aviation",    "CORSIA (global aviation treaty) requires airlines to offset international flight emissions with verified credits."),
+        ("cpu",               "Technology Companies",   "Tech giants with net-zero pledges purchase voluntary credits to retire Scope 1, 2 & 3 emissions year on year."),
+        ("building.columns", "Banks & Finance",         "Financial institutions offset portfolio emissions and fund nature-based projects as part of ESG commitments."),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader("Who Buys Carbon Credits?", subtitle: "Connecting land owners to markets")
+                .padding(.horizontal, 20)
+
+            // Buyer type cards
+            VStack(spacing: 10) {
+                ForEach(buyers, id: \.1) { buyer in
+                    HStack(alignment: .top, spacing: 14) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(CarboneTheme.forestMid.opacity(0.08))
+                                .frame(width: 38, height: 38)
+                            Image(systemName: buyer.0)
+                                .font(.system(size: 15))
+                                .foregroundColor(CarboneTheme.forestMid)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(buyer.1)
+                                .font(CarboneFont.subheading(14))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            Text(buyer.2)
+                                .font(CarboneFont.body(13))
+                                .foregroundColor(CarboneTheme.textMuted)
+                                .lineSpacing(2)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+
+            // How to reach buyers
+            VStack(alignment: .leading, spacing: 12) {
+                Text("How to Reach Buyers")
+                    .font(CarboneFont.subheading(14))
+                    .foregroundColor(CarboneTheme.textPrimary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+
+                let steps: [(String, String, String)] = [
+                    ("1", "Aggregate", "Pool credits with nearby farms via platforms like Varaha, EcoAct, or South Pole to meet minimum thresholds."),
+                    ("2", "Register", "List your project on Verra VCS, Gold Standard, or India CCTS for buyer discovery and price benchmarking."),
+                    ("3", "Negotiate", "Work with brokers or directly approach company CSR / sustainability teams for purchase agreements."),
+                    ("4", "Deliver & Retire", "Transfer verified credits to the buyer's registry account. Credits are permanently retired — no double-counting."),
+                ]
+
+                ForEach(steps, id: \.0) { step in
+                    HStack(alignment: .top, spacing: 14) {
+                        ZStack {
+                            Circle()
+                                .fill(CarboneTheme.mintAccent.opacity(0.15))
+                                .frame(width: 28, height: 28)
+                            Text(step.0)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(CarboneTheme.forestMid)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(step.1)
+                                .font(CarboneFont.subheading(14))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            Text(step.2)
+                                .font(CarboneFont.body(13))
+                                .foregroundColor(CarboneTheme.textMuted)
+                                .lineSpacing(2)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+            .padding(.vertical, 16)
+            .background(CarboneTheme.mintAccent.opacity(0.05))
+            .cornerRadius(16)
+            .padding(.horizontal, 20)
+        }
+    }
+}
+
 private struct HowItWorksSection: View {
     private let steps: [(String, String, String)] = [
         ("1", "Estimate", "Use Carbone to calculate how much carbon your land can sequester per year."),

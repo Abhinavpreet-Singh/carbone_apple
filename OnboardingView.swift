@@ -75,8 +75,7 @@ struct OnboardingView: View {
                     // ── Step 0: Name ──
                     NameStep(
                         username: $username,
-                        isFocused: $isFocused,
-                        appear: appear
+                        isFocused: $isFocused
                     )
                     .transition(.asymmetric(
                         insertion: .move(edge: .leading).combined(with: .opacity),
@@ -96,8 +95,7 @@ struct OnboardingView: View {
                     // ── Step 2: Role ──
                     RoleStep(
                         username: username,
-                        selectedRole: $selectedRole,
-                        appear: appear
+                        selectedRole: $selectedRole
                     )
                     .transition(.asymmetric(
                         insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -253,7 +251,7 @@ private struct CountryRow: View {
 private struct NameStep: View {
     @Binding var username: String
     var isFocused: FocusState<Bool>.Binding
-    let appear: Bool
+    @State private var appeared = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
@@ -261,24 +259,23 @@ private struct NameStep: View {
                 Text("Welcome to")
                     .font(CarboneFont.body(16))
                     .foregroundColor(CarboneTheme.textOnDarkSub)
-                    .opacity(appear ? 1 : 0)
-                    .offset(y: appear ? 0 : 12)
-                    .animation(.easeOut(duration: 0.5).delay(0.05), value: appear)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 12)
+                    .animation(.easeOut(duration: 0.5).delay(0.05), value: appeared)
 
                 Text("CARBONE")
                     .font(.system(size: 42, weight: .bold, design: .serif))
                     .tracking(6)
                     .foregroundColor(.white)
-                    .opacity(appear ? 1 : 0)
-                    .offset(y: appear ? 0 : 14)
-                    .animation(.easeOut(duration: 0.6).delay(0.1), value: appear)
+                    .opacity(appeared ? 1 : 0)
+                    .animation(.easeOut(duration: 0.55).delay(0.1), value: appeared)
 
                 Text("What should we call you?")
                     .font(CarboneFont.subheading(17))
                     .foregroundColor(CarboneTheme.textOnDarkSub)
-                    .opacity(appear ? 1 : 0)
-                    .offset(y: appear ? 0 : 10)
-                    .animation(.easeOut(duration: 0.5).delay(0.2), value: appear)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 10)
+                    .animation(.easeOut(duration: 0.5).delay(0.2), value: appeared)
             }
 
             // Name field
@@ -309,12 +306,15 @@ private struct NameStep: View {
                         .foregroundColor(CarboneTheme.danger.opacity(0.8))
                 }
             }
-            .opacity(appear ? 1 : 0)
-            .offset(y: appear ? 0 : 14)
-            .animation(.easeOut(duration: 0.5).delay(0.3), value: appear)
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 14)
+            .animation(.easeOut(duration: 0.5).delay(0.3), value: appeared)
         }
         .padding(.horizontal, 28)
-        .onAppear { isFocused.wrappedValue = true }
+        .onAppear {
+            isFocused.wrappedValue = true
+            withAnimation(.easeOut(duration: 0.6)) { appeared = true }
+        }
     }
 }
 
@@ -322,7 +322,6 @@ private struct NameStep: View {
 private struct RoleStep: View {
     let username: String
     @Binding var selectedRole: UserRole?
-    let appear: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {

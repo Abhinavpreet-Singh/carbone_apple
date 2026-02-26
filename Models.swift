@@ -65,17 +65,27 @@ enum FarmingPractice: String, CaseIterable, Identifiable, Codable {
 }
 
 enum AreaUnit: String, CaseIterable, Identifiable, Codable {
-    case hectares = "ha"
-    case acres    = "acres"
-    case squareKm = "km²"
-    
+    case hectares     = "ha"
+    case acres        = "acres"
+    case squareKm     = "km²"
+    case squareMeters = "m²"
+    case sqFeet       = "sq ft"
+    case bigha        = "bigha"
+    case guntha       = "guntha"
+    case kanal        = "kanal"
+
     var id: String { rawValue }
-    
+
     func toHectares(_ value: Double) -> Double {
         switch self {
-        case .hectares: return value
-        case .acres:    return value * 0.404686
-        case .squareKm: return value * 100.0
+        case .hectares:     return value
+        case .acres:        return value * 0.404686
+        case .squareKm:     return value * 100.0
+        case .squareMeters: return value * 0.0001
+        case .sqFeet:       return value * 0.0000929030
+        case .bigha:        return value * 0.2023        // Pucca bigha (UP/Bihar)
+        case .guntha:       return value * 0.010117      // 1 guntha = 101.17 m²
+        case .kanal:        return value * 0.050586      // 1 kanal = 505.86 m² (Punjab)
         }
     }
 }
@@ -417,8 +427,8 @@ let learnCards: [LearnCard] = [
     ),
     LearnCard(
         icon: "💰",
-        title: "Carbon Markets in India",
-        body: "India's Carbon Credit Trading Scheme (CCTS) launched under BEE enables domestic credit trading. Voluntary markets like Gold Standard and Verra VCS accept Indian agricultural projects. Prices range from ₹400 to ₹2,600+ per tonne.",
+        title: "Global Carbon Markets",
+        body: "Markets worldwide set different prices for carbon credits. The EU ETS trades at €50–70/tonne, the UK ETS at £40–60/tonne, and US voluntary markets at $8–30/tonne. India's CCTS enables domestic trading at ₹400–₹2,600+/tonne. Voluntary registries like Gold Standard and Verra VCS are accepted globally.",
         tag: "Markets",
         accent: CarboneTheme.goldWarm
     ),
@@ -438,9 +448,9 @@ let learnCards: [LearnCard] = [
     ),
     LearnCard(
         icon: "🌊",
-        title: "Blue Carbon: Wetlands & Mangroves",
-        body: "Mangroves sequester up to 6× more carbon per hectare than terrestrial forests. India's Sundarbans alone store hundreds of millions of tonnes. Protecting wetlands earns premium blue carbon credits at higher valuations.",
-        tag: "Blue Carbon",
+        title: "Wetlands & Mangroves",
+        body: "Mangroves sequester up to 6× more carbon per hectare than terrestrial forests. The Sundarbans alone store hundreds of millions of tonnes. Protecting coastal wetlands earns premium carbon credits at higher valuations than cropland.",
+        tag: "Wetlands",
         accent: CarboneTheme.info
     ),
     LearnCard(
