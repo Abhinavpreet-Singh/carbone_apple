@@ -1,263 +1,138 @@
 import SwiftUI
 
-// MARK: - Particle model
-private struct Particle: Identifiable {
-    let id = UUID()
-    var x: CGFloat
-    var y: CGFloat
-    var size: CGFloat
-    var opacity: Double
-    var speed: Double
-    var drift: CGFloat
-}
-
-// MARK: - Cinematic Splash View
+// MARK: - Cinematic Splash View (clean, minimal)
 struct SplashView: View {
     let onFinish: () -> Void
 
-    @State private var particles: [Particle] = []
-    @State private var particleOffsets: [UUID: CGSize] = [:]
-    @State private var particleOpacities: [UUID: Double] = [:]
+    @State private var bgOpacity:       Double = 0
+    @State private var iconScale:       Double = 0.7
+    @State private var iconOpacity:     Double = 0
+    @State private var logoOpacity:     Double = 0
+    @State private var logoOffset:      CGFloat = 12
+    @State private var shimmerOffset:   CGFloat = -300
+    @State private var taglineOpacity:  Double = 0
+    @State private var taglineOffset:   CGFloat = 10
+    @State private var subOpacity:      Double = 0
+    @State private var exitOpacity:     Double = 1
 
-    @State private var bgOpacity     = 0.0
-    @State private var ringScale1    = 0.4
-    @State private var ringScale2    = 0.6
-    @State private var ringOpacity1  = 0.0
-    @State private var ringOpacity2  = 0.0
-    @State private var logoScale     = 0.75
-    @State private var logoOpacity   = 0.0
-    @State private var shimmerOffset: CGFloat = -200
-    @State private var taglineOpacity = 0.0
-    @State private var taglineOffset: CGFloat = 14
-    @State private var subOpacity    = 0.0
-    @State private var exitOpacity   = 1.0
-
-    // Screen dimensions via GeometryReader passed in
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                // ── Deep forest background ──
-                Color(hex: "#0D1F0E")
-                    .ignoresSafeArea()
-                    .opacity(bgOpacity)
+        ZStack {
+            // Deep forest background
+            LinearGradient(
+                colors: [Color(hex: "#0B1A0C"), Color(hex: "#152918")],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .opacity(bgOpacity)
 
-                // Radial glow center
-                RadialGradient(
-                    colors: [
-                        Color(hex: "#1E4020").opacity(0.55),
-                        Color.clear
-                    ],
-                    center: .center,
-                    startRadius: 30,
-                    endRadius: geo.size.width * 0.75
-                )
-                .ignoresSafeArea()
-                .opacity(bgOpacity)
+            VStack(spacing: 0) {
+                Spacer()
 
-                // ── Floating particles ──
-                ForEach(particles) { p in
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: p.size, height: p.size)
-                        .opacity(particleOpacities[p.id] ?? p.opacity)
-                        .position(
-                            x: p.x + (particleOffsets[p.id]?.width ?? 0),
-                            y: p.y + (particleOffsets[p.id]?.height ?? 0)
-                        )
-                }
-
-                // ── Expanding rings ──
-                Circle()
-                    .stroke(CarboneTheme.leafGreen.opacity(0.18), lineWidth: 1)
-                    .frame(width: 260, height: 260)
-                    .scaleEffect(ringScale1)
-                    .opacity(ringOpacity1)
-
-                Circle()
-                    .stroke(CarboneTheme.leafGreen.opacity(0.10), lineWidth: 1)
-                    .frame(width: 380, height: 380)
-                    .scaleEffect(ringScale2)
-                    .opacity(ringOpacity2)
-
-                // ── Logo cluster ──
-                VStack(spacing: 0) {
-                    Spacer()
-
-                    // Glyph mark
-                    ZStack {
-                        Circle()
-                            .fill(CarboneTheme.leafGreen.opacity(0.12))
-                            .frame(width: 86, height: 86)
-                        Circle()
-                            .stroke(CarboneTheme.leafGreen.opacity(0.25), lineWidth: 1)
-                            .frame(width: 86, height: 86)
-                        Text("✦")
-                            .font(.system(size: 32))
-                            .foregroundColor(CarboneTheme.mintAccent)
-                    }
-                    .padding(.bottom, 22)
-
-                    // Brand name with shimmer overlay
-                    ZStack {
-                        Text("CARBONE")
-                            .font(.system(size: 46, weight: .bold, design: .serif))
-                            .tracking(10)
-                            .foregroundColor(Color(hex: "#E8F0E8"))
-
-                        // Shimmer sweep
+                // Leaf icon — clean, no ring
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 38, weight: .light))
+                    .foregroundStyle(
                         LinearGradient(
-                            colors: [
-                                .clear,
-                                Color.white.opacity(0.4),
-                                .clear
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
+                            colors: [CarboneTheme.mintAccent, CarboneTheme.leafGreen],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                        .frame(width: 60)
-                        .blur(radius: 6)
-                        .offset(x: shimmerOffset)
-                        .mask(
-                            Text("CARBONE")
-                                .font(.system(size: 46, weight: .bold, design: .serif))
-                                .tracking(10)
-                        )
-                    }
+                    )
+                    .scaleEffect(iconScale)
+                    .opacity(iconOpacity)
+                    .padding(.bottom, 20)
 
-                    // Tagline
-                    Text("Where Carbon Meets Sustainable Growth")
-                        .font(.system(size: 13, weight: .light, design: .serif))
-                        .tracking(1.5)
-                        .foregroundColor(Color(hex: "#8BAE8B"))
-                        .offset(y: taglineOffset)
-                        .opacity(taglineOpacity)
-                        .padding(.top, 12)
+                // CARBONE wordmark with shimmer
+                ZStack {
+                    Text("CARBONE")
+                        .font(.system(size: 44, weight: .bold, design: .serif))
+                        .tracking(10)
+                        .foregroundColor(Color(hex: "#DDE8DD"))
 
-                    // Sub-tagline
-                    Text("Estimate · Visualize · Act")
-                        .font(CarboneFont.label(11))
-                        .tracking(3)
-                        .foregroundColor(Color(hex: "#5A7A5A"))
-                        .opacity(subOpacity)
-                        .padding(.top, 8)
-
-                    Spacer()
-
-                    // Bottom attribution
-                    Text("Offline-first · Scientific · Free")
-                        .font(CarboneFont.label(10))
-                        .tracking(2)
-                        .foregroundColor(Color(hex: "#3A5A3A"))
-                        .opacity(subOpacity)
-                        .padding(.bottom, 48)
+                    // Shimmer sweep
+                    LinearGradient(
+                        colors: [.clear, Color.white.opacity(0.35), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: 70)
+                    .blur(radius: 5)
+                    .offset(x: shimmerOffset)
+                    .mask(
+                        Text("CARBONE")
+                            .font(.system(size: 44, weight: .bold, design: .serif))
+                            .tracking(10)
+                    )
                 }
-                .scaleEffect(logoScale)
                 .opacity(logoOpacity)
-            }
-            .opacity(exitOpacity)
-            .onAppear {
-                spawnParticles(in: geo.size)
-                runSequence(in: geo.size)
+                .offset(y: logoOffset)
+
+                // Tagline
+                Text("Where Carbon Meets Sustainable Growth")
+                    .font(.system(size: 13, weight: .light, design: .serif))
+                    .tracking(1.2)
+                    .foregroundColor(Color(hex: "#7BA07B"))
+                    .opacity(taglineOpacity)
+                    .offset(y: taglineOffset)
+                    .padding(.top, 14)
+
+                // Sub-label
+                Text("Estimate · Visualize · Act")
+                    .font(CarboneFont.label(11))
+                    .tracking(3)
+                    .foregroundColor(Color(hex: "#4E7050"))
+                    .opacity(subOpacity)
+                    .padding(.top, 8)
+
+                Spacer()
+
+                // Bottom caption
+                Text("Offline-first  ·  Scientific  ·  Free")
+                    .font(CarboneFont.label(10))
+                    .tracking(2)
+                    .foregroundColor(Color(hex: "#3A5A3A"))
+                    .opacity(subOpacity)
+                    .padding(.bottom, 50)
             }
         }
+        .opacity(exitOpacity)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onAppear { runSequence() }
     }
 
-    // MARK: - Animation Sequence
-    private func runSequence(in size: CGSize) {
-        // 1. Background fades in
-        withAnimation(.easeIn(duration: 0.6)) {
-            bgOpacity = 1.0
+    private func runSequence() {
+        // 1. Background
+        withAnimation(.easeIn(duration: 0.5)) { bgOpacity = 1 }
+
+        // 2. Leaf icon
+        withAnimation(.spring(response: 0.8, dampingFraction: 0.65).delay(0.3)) {
+            iconScale = 1; iconOpacity = 1
         }
 
-        // 2. Rings expand
-        withAnimation(.easeOut(duration: 1.8).delay(0.2)) {
-            ringScale1 = 1.0
-            ringOpacity1 = 1.0
-        }
-        withAnimation(.easeOut(duration: 2.4).delay(0.3)) {
-            ringScale2 = 1.0
-            ringOpacity2 = 1.0
+        // 3. Logo text
+        withAnimation(.easeOut(duration: 0.7).delay(0.7)) {
+            logoOpacity = 1; logoOffset = 0
         }
 
-        // 3. Logo scale + fade
-        withAnimation(.spring(response: 1.0, dampingFraction: 0.7).delay(0.5)) {
-            logoScale = 1.0
-            logoOpacity = 1.0
-        }
-
-        // 4. Shimmer sweep
+        // 4. Shimmer
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
-            withAnimation(.easeInOut(duration: 0.9)) {
-                shimmerOffset = 260
-            }
+            withAnimation(.easeInOut(duration: 1.0)) { shimmerOffset = 300 }
         }
 
-        // 5. Tagline slides up
-        withAnimation(.easeOut(duration: 0.7).delay(1.2)) {
-            taglineOpacity = 1.0
-            taglineOffset  = 0
+        // 5. Tagline
+        withAnimation(.easeOut(duration: 0.6).delay(1.3)) {
+            taglineOpacity = 1; taglineOffset = 0
         }
 
-        // 6. Sub lines
-        withAnimation(.easeOut(duration: 0.6).delay(1.7)) {
-            subOpacity = 1.0
-        }
+        // 6. Sub text
+        withAnimation(.easeOut(duration: 0.5).delay(1.7)) { subOpacity = 1 }
 
-        // 7. Particles animate upward
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            animateParticles(in: size)
-        }
-
-        // 8. Exit → call onFinish after ~3.4 s
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
-            withAnimation(.easeIn(duration: 0.55)) {
-                exitOpacity = 0.0
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                onFinish()
-            }
-        }
-    }
-
-    // MARK: - Particles
-    private func spawnParticles(in size: CGSize) {
-        particles = (0..<28).map { _ in
-            Particle(
-                x: CGFloat.random(in: 20...(size.width - 20)),
-                y: CGFloat.random(in: size.height * 0.3...size.height),
-                size: CGFloat.random(in: 1.5...4.0),
-                opacity: Double.random(in: 0.2...0.6),
-                speed: Double.random(in: 1.8...3.6),
-                drift: CGFloat.random(in: -18...18)
-            )
-        }
-        // init offset + opacity dicts
-        for p in particles {
-            particleOffsets[p.id] = .zero
-            particleOpacities[p.id] = 0
-        }
-    }
-
-    private func animateParticles(in size: CGSize) {
-        for p in particles {
-            let delay = Double.random(in: 0...1.4)
-            // Fade in
-            withAnimation(.easeIn(duration: 0.6).delay(delay)) {
-                particleOpacities[p.id] = p.opacity
-            }
-            // Float upward + drift
-            withAnimation(.easeInOut(duration: p.speed).delay(delay).repeatForever(autoreverses: false)) {
-                particleOffsets[p.id] = CGSize(
-                    width: p.drift,
-                    height: -(CGFloat.random(in: 120...300))
-                )
-            }
-            // Fade out near the top
-            withAnimation(.easeOut(duration: 0.8).delay(delay + p.speed * 0.65)) {
-                particleOpacities[p.id] = 0
-            }
+        // 7. Exit
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            withAnimation(.easeIn(duration: 0.5)) { exitOpacity = 0 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { onFinish() }
         }
     }
 }

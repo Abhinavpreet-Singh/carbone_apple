@@ -81,22 +81,44 @@ enum AreaUnit: String, CaseIterable, Identifiable, Codable {
 }
 
 enum CreditTier: String, CaseIterable, Identifiable, Codable {
-    case gold          = "Gold Standard (₹2,600/tCO₂)"
-    case verified      = "Verified Carbon (₹1,300/tCO₂)"
-    case voluntary     = "Voluntary Market (₹650/tCO₂)"
-    case community     = "Community Registry (₹400/tCO₂)"
+    case gold          = "Gold Standard"
+    case verified      = "Verified Carbon"
+    case voluntary     = "Voluntary Market"
+    case community     = "Community Registry"
     case custom        = "Custom Price"
-    
+
     var id: String { rawValue }
-    var pricePerTon: Double {
-        switch self {
-        case .gold:      return 2600
-        case .verified:  return 1300
-        case .voluntary: return 650
-        case .community: return 400
-        case .custom:    return 0
+
+    // Local-currency price per tonne CO₂
+    func pricePerTon(for country: AppCountry) -> Double {
+        switch (self, country) {
+        case (.gold,      .india): return 2_600
+        case (.verified,  .india): return 1_300
+        case (.voluntary, .india): return   650
+        case (.community, .india): return   400
+
+        case (.gold,      .usa):   return 30
+        case (.verified,  .usa):   return 15
+        case (.voluntary, .usa):   return  8
+        case (.community, .usa):   return  5
+
+        case (.gold,      .eu):    return 65
+        case (.verified,  .eu):    return 30
+        case (.voluntary, .eu):    return 15
+        case (.community, .eu):    return  8
+
+        case (.gold,      .uk):    return 55
+        case (.verified,  .uk):    return 25
+        case (.voluntary, .uk):    return 12
+        case (.community, .uk):    return  6
+
+        default: // other / custom
+            return 15
         }
     }
+
+    // Legacy — kept for old code that doesn't pass country
+    var pricePerTon: Double { pricePerTon(for: .india) }
 }
 
 enum ProjectStatus: String, Codable {
@@ -161,7 +183,8 @@ struct CarboneCalculator {
         practice: FarmingPractice,
         creditTier: CreditTier,
         customPrice: Double,
-        timeHorizon: Int
+        timeHorizon: Int,
+        country: AppCountry = .india
     ) -> CarbonResult {
         let areaHa        = unit.toHectares(areaValue)
         let baseRate      = landCategory.baseRate
@@ -169,7 +192,7 @@ struct CarboneCalculator {
         let grossAnnual   = areaHa * rateWPractice
         let verifiedAnn   = grossAnnual * CarbonResult.verificationBuffer
         let totalCredits  = verifiedAnn * Double(timeHorizon)
-        let price         = creditTier == .custom ? customPrice : creditTier.pricePerTon
+        let price         = creditTier == .custom ? customPrice : creditTier.pricePerTon(for: country)
         let revenue       = totalCredits * price
         
         return CarbonResult(
@@ -214,6 +237,19 @@ struct CarbonProject: Identifiable, Codable {
             timeHorizon: timeHorizon
         )
     }
+
+    func result(country: AppCountry) -> CarbonResult {
+        CarboneCalculator.calculate(
+            areaValue: areaValue,
+            unit: unit,
+            landCategory: landCategory,
+            practice: practice,
+            creditTier: creditTier,
+            customPrice: customPrice,
+            timeHorizon: timeHorizon,
+            country: country
+        )
+    }
     
     var areaHectares: Double { unit.toHectares(areaValue) }
 }
@@ -224,8 +260,9 @@ struct CarbonProject: Identifiable, Codable {
 final class CarboneStore: ObservableObject {
     @Published var projects: [CarbonProject] = []
     @Published var activeTab: AppTab = .dashboard
-    @Published var displayName: String = ""
-    @Published var userRole:    String = ""
+    @Published var displayName:  String = ""
+    @Published var userRole:     String = ""
+    @Published var userCountry:  AppCountry = .india
 
     private let saveKey = "carbone_projects_v2"
 
@@ -253,8 +290,24 @@ final class CarboneStore: ObservableObject {
     
     // MARK: Aggregates
     var totalCredits: Double { projects.reduce(0) { $0 + $1.result.verifiedAnnual } }
-    var totalRevenue: Double { projects.reduce(0) { $0 + $1.result.estimatedRevenue } }
+    var totalRevenue: Double { projects.reduce(0) { $0 + $1.result(country: userCountry).estimatedRevenue } }
     var verifiedCount: Int  { projects.filter { $0.status == .verified }.count }
+
+    // MARK: Currency Formatting
+    var currencySymbol: String { userCountry.currencySymbol }
+
+    func formatRevenue(_ amount: Double) -> String {
+        let s = userCountry.currencySymbol
+        if userCountry.usesLakhFormat {
+            if amount >= 10_000_000 { return String(format: "\(s)%.2fCr", amount / 10_000_000) }
+            if amount >= 100_000    { return String(format: "\(s)%.1fL",  amount / 100_000) }
+            if amount >= 1_000     { return String(format: "\(s)%.0fK",  amount / 1_000) }
+        } else {
+            if amount >= 1_000_000 { return String(format: "\(s)%.2fM",  amount / 1_000_000) }
+            if amount >= 1_000     { return String(format: "\(s)%.1fK",  amount / 1_000) }
+        }
+        return String(format: "\(s)%.0f", amount)
+    }
     
     // MARK: Persistence
     private func save() {
@@ -271,17 +324,68 @@ final class CarboneStore: ObservableObject {
     }
 }
 
+// MARK: - Country / Currency
+enum AppCountry: String, CaseIterable, Identifiable, Codable {
+    case india         = "India"
+    case usa           = "United States"
+    case eu            = "European Union"
+    case uk            = "United Kingdom"
+    case other         = "Other / Global"
+
+    var id: String { rawValue }
+
+    var currencySymbol: String {
+        switch self {
+        case .india: return "₹"
+        case .usa:   return "$"
+        case .eu:    return "€"
+        case .uk:    return "£"
+        case .other: return "$"
+        }
+    }
+
+    var currencyCode: String {
+        switch self {
+        case .india: return "INR"
+        case .usa:   return "USD"
+        case .eu:    return "EUR"
+        case .uk:    return "GBP"
+        case .other: return "USD"
+        }
+    }
+
+    // Typical voluntary carbon market price (local currency / tCO₂)
+    var defaultCarbonPrice: Double {
+        switch self {
+        case .india: return 1_200   // ₹ ~$14 VCS
+        case .usa:   return 15
+        case .eu:    return 58
+        case .uk:    return 45
+        case .other: return 15
+        }
+    }
+
+    var sfSymbol: String { "globe" }
+
+    // Is lakh/crore formatting sensible for this country?
+    var usesLakhFormat: Bool { self == .india }
+}
+
 // MARK: - Navigation
 enum AppTab: String, CaseIterable {
     case dashboard  = "Dashboard"
     case calculator = "Calculator"
     case learn      = "Learn"
-    
+    case market     = "Market"
+    case settings   = "Profile"
+
     var icon: String {
         switch self {
         case .dashboard:  return "house.fill"
         case .calculator: return "leaf.fill"
         case .learn:      return "book.fill"
+        case .market:     return "chart.line.uptrend.xyaxis"
+        case .settings:   return "person.fill"
         }
     }
 }

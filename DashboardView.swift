@@ -201,7 +201,7 @@ private struct StatsRow: View {
             HStack(spacing: 12) {
                 DashStat(label: "Projects",     value: "\(store.projects.count)",                               icon: "square.stack.fill",         iconColor: CarboneTheme.leafGreen)
                 DashStat(label: "Credits / yr", value: String(format: "%.1f tCO₂", store.totalCredits),        icon: "leaf.fill",                 iconColor: CarboneTheme.mintAccent)
-                DashStat(label: "Est. Revenue", value: revenueLabel,                                            icon: "indianrupeesign.circle.fill", iconColor: CarboneTheme.goldWarm)
+                DashStat(label: "Est. Revenue", value: revenueLabel,                                            icon: "banknote.fill",              iconColor: CarboneTheme.goldWarm)
             }
             .padding(.horizontal, 20)
         }
@@ -209,9 +209,7 @@ private struct StatsRow: View {
 
     private var revenueLabel: String {
         let r = store.totalRevenue
-        if r >= 100_000 { return String(format: "₹%.1fL", r / 100_000) }
-        if r >= 1_000   { return String(format: "₹%.0fK", r / 1_000) }
-        return String(format: "₹%.0f", r)
+        return store.formatRevenue(r)
     }
 }
 
@@ -251,7 +249,8 @@ private struct DashStat: View {
 // MARK: - Project Card (no status badge, no progress bar)
 struct ProjectCard: View {
     let project: CarbonProject
-    private var result: CarbonResult { project.result }
+    @EnvironmentObject var store: CarboneStore
+    private var result: CarbonResult { project.result(country: store.userCountry) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -293,7 +292,7 @@ struct ProjectCard: View {
                 )
                 MetricChip(
                     label: "Est. Revenue",
-                    value: result.revenueLabel
+                    value: store.formatRevenue(result.estimatedRevenue)
                 )
             }
             .padding(16)
@@ -331,7 +330,7 @@ struct ProjectDetailSheet: View {
     @EnvironmentObject var store: CarboneStore
     @Environment(\.dismiss) var dismiss
 
-    var result: CarbonResult { project.result }
+    var result: CarbonResult { project.result(country: store.userCountry) }
 
     var body: some View {
         NavigationStack {
@@ -371,8 +370,8 @@ struct ProjectDetailSheet: View {
                         DetailMetric(label: "Annual Credits",  value: String(format: "%.2f tCO₂/yr", result.verifiedAnnual),    icon: "leaf.fill")
                         DetailMetric(label: "Total Credits",   value: String(format: "%.1f tCO₂", result.totalCredits),          icon: "calendar")
                         DetailMetric(label: "Rate",            value: String(format: "%.3f tCO₂/ha/yr", result.rateWithPractice), icon: "chart.line.uptrend.xyaxis")
-                        DetailMetric(label: "Carbon Price",    value: "₹\(Int(result.pricePerTon))/tCO₂",                       icon: "indianrupeesign")
-                        DetailMetric(label: "Est. Revenue",    value: result.revenueLabel,                                        icon: "banknote.fill", accent: CarboneTheme.goldWarm)
+                        DetailMetric(label: "Carbon Price",    value: "\(store.currencySymbol)\(Int(result.pricePerTon))/tCO₂",  icon: "banknote")
+                        DetailMetric(label: "Est. Revenue",    value: store.formatRevenue(result.estimatedRevenue),               icon: "banknote.fill", accent: CarboneTheme.goldWarm)
                         DetailMetric(label: "Time Horizon",    value: "\(result.timeHorizon) years",                             icon: "clock")
                     }
                     .padding(20)

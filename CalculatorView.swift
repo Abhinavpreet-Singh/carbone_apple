@@ -55,7 +55,8 @@ struct CalculatorView: View {
             practice: practice,
             creditTier: creditTier,
             customPrice: customPrice,
-            timeHorizon: timeHorizon
+            timeHorizon: timeHorizon,
+            country: store.userCountry
         )
     }
     
@@ -272,6 +273,7 @@ private struct StepPill: View {
 
 private struct LivePreviewCard: View {
     let result: CarbonResult
+    @EnvironmentObject var store: CarboneStore
     
     var body: some View {
         HStack {
@@ -288,7 +290,7 @@ private struct LivePreviewCard: View {
                 Text("Est. Revenue")
                     .font(CarboneFont.label(11))
                     .foregroundColor(CarboneTheme.textMuted)
-                Text(result.revenueLabel)
+                Text(store.formatRevenue(result.estimatedRevenue))
                     .font(CarboneFont.metric(20))
                     .foregroundColor(CarboneTheme.goldWarm)
             }
@@ -488,6 +490,7 @@ struct LandDetailsStep: View {
 // MARK: - Step 3: Finance
 
 struct FinanceStep: View {
+    @EnvironmentObject var store: CarboneStore
     @Binding var creditTier: CreditTier
     @Binding var customPriceText: String
     @Binding var timeHorizon: Int
@@ -533,12 +536,12 @@ struct FinanceStep: View {
                 .cornerRadius(10)
                 
                 if creditTier == .custom {
-                    TextField("Enter custom ₹/tCO₂", text: $customPriceText)
+                    TextField("Enter custom \(store.currencySymbol)/tCO₂", text: $customPriceText)
                         .keyboardType(.decimalPad)
                         .fieldStyle()
                 }
             }
-            
+
             // Price tier reference cards
             VStack(spacing: 8) {
                 ForEach(CreditTier.allCases.filter { $0 != .custom }, id: \.id) { tier in
@@ -550,7 +553,7 @@ struct FinanceStep: View {
                             .font(CarboneFont.body(13))
                             .foregroundColor(CarboneTheme.textSecondary)
                         Spacer()
-                        Text("₹\(Int(tier.pricePerTon))/tCO₂")
+                        Text("\(store.currencySymbol)\(Int(tier.pricePerTon(for: store.userCountry)))/tCO₂")
                             .font(CarboneFont.label(12))
                             .foregroundColor(CarboneTheme.textMuted)
                     }

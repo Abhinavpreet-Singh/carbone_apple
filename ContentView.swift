@@ -13,6 +13,7 @@ struct ContentView: View {
     @StateObject private var store = CarboneStore()
     @AppStorage("carbone_username") private var savedUsername = ""
     @AppStorage("carbone_role")     private var savedRole     = ""
+    @AppStorage("carbone_country")  private var savedCountry  = AppCountry.india.rawValue
 
     @State private var phase: AppPhase = .splash
     @State private var activeTab: AppTab = .dashboard
@@ -31,11 +32,13 @@ struct ContentView: View {
                 .zIndex(2)
 
             case .onboarding:
-                OnboardingView { name, role in
-                    savedUsername = name
-                    savedRole     = role.rawValue
-                    store.displayName = name
-                    store.userRole    = role.rawValue
+                OnboardingView { name, role, country in
+                    savedUsername         = name
+                    savedRole             = role.rawValue
+                    savedCountry          = country.rawValue
+                    store.displayName     = name
+                    store.userRole        = role.rawValue
+                    store.userCountry     = country
                     withAnimation(.easeInOut(duration: 0.45)) { phase = .tutorial }
                 }
                 .transition(.opacity)
@@ -60,6 +63,7 @@ struct ContentView: View {
             // Hydrate store with persisted user info
             store.displayName = savedUsername
             store.userRole    = savedRole
+            store.userCountry = AppCountry(rawValue: savedCountry) ?? .india
         }
     }
 }
@@ -84,6 +88,14 @@ struct MainTabView: View {
                         .transition(.opacity)
                 case .learn:
                     LearnView()
+                        .transition(.opacity)
+                case .market:
+                    MarketView()
+                        .environmentObject(store)
+                        .transition(.opacity)
+                case .settings:
+                    SettingsView()
+                        .environmentObject(store)
                         .transition(.opacity)
                 }
             }

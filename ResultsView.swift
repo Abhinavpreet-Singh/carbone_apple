@@ -7,7 +7,7 @@ struct ResultsView: View {
     let projectName: String
     let onSave: () -> Void
     let onReset: () -> Void
-    
+    @EnvironmentObject var store: CarboneStore
     @State private var appear = false
     
     var body: some View {
@@ -83,11 +83,11 @@ struct ResultsView: View {
             HStack(spacing: 12) {
                 GreenResultCard(
                     label: "Price per tCO₂",
-                    value: "₹\(priceFormatted)"
+                    value: "\(store.currencySymbol)\(priceFormatted)"
                 )
                 GreenResultCard(
                     label: "Estimated Revenue",
-                    value: result.revenueLabel
+                    value: store.formatRevenue(result.estimatedRevenue)
                 )
             }
             .opacity(appear ? 1 : 0)
@@ -95,7 +95,7 @@ struct ResultsView: View {
             .animation(.easeOut(duration: 0.5).delay(0.3), value: appear)
             
             // Revenue Summary Banner
-            RevenueBanner(result: result)
+            RevenueBanner(result: result, formattedRevenue: store.formatRevenue(result.estimatedRevenue))
                 .opacity(appear ? 1 : 0)
                 .offset(y: appear ? 0 : 12)
                 .animation(.easeOut(duration: 0.5).delay(0.4), value: appear)
@@ -220,25 +220,27 @@ private struct GreenResultCard: View {
 // MARK: - Revenue Banner
 private struct RevenueBanner: View {
     let result: CarbonResult
-    
+    let formattedRevenue: String
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Estimated Revenue over \(result.timeHorizon) years")
                 .font(CarboneFont.label(12))
                 .foregroundColor(CarboneTheme.leafGreen)
-            Text(result.revenueLabel)
+            Text(formattedRevenue)
                 .font(CarboneFont.metric(34))
                 .foregroundColor(CarboneTheme.textPrimary)
             if result.estimatedRevenue > 0 {
                 HStack(spacing: 5) {
-                    Text("🎉")
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(CarboneTheme.success)
                     Text("Your project shows great revenue potential!")
                         .font(CarboneFont.body(13))
                         .foregroundColor(CarboneTheme.leafGreen)
                 }
             } else {
                 HStack(spacing: 5) {
-                    Text("💡")
+                    Image(systemName: "arrow.up.circle")
                     Text("Enter your land area to see revenue potential")
                         .font(CarboneFont.body(13))
                         .foregroundColor(CarboneTheme.textMuted)
