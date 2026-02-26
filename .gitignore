@@ -1,0 +1,48 @@
+# Swift Playgrounds
+.build/
+*.o
+*.d
+*.swp
+*~
+
+# Xcode / Swift Package Manager
+.swiftpm/xcode/
+.swiftpm/configuration/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+
+# Build artifacts
+build/
+Packages/
+Package.resolved
+.build/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# Instruments
+*.trace
+
+# Archives
+*.ipa
+*.dSYM.zip
+*.dSYM
