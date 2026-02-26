@@ -5,6 +5,9 @@ struct DashboardView: View {
     @Binding var activeTab: AppTab
     @State private var appear = false
     @State private var selectedProject: CarbonProject? = nil
+    @State private var editingProject: CarbonProject? = nil
+    @State private var projectToDelete: CarbonProject? = nil
+    @State private var showDeleteConfirm = false
 
     var body: some View {
         NavigationStack {
@@ -78,6 +81,19 @@ struct DashboardView: View {
                                         ProjectCard(project: project)
                                             .padding(.horizontal, 20)
                                             .onTapGesture { selectedProject = project }
+                                            .contextMenu {
+                                                Button {
+                                                    editingProject = project
+                                                } label: {
+                                                    Label("Edit Project", systemImage: "pencil")
+                                                }
+                                                Button(role: .destructive) {
+                                                    projectToDelete = project
+                                                    showDeleteConfirm = true
+                                                } label: {
+                                                    Label("Delete Project", systemImage: "trash")
+                                                }
+                                            }
                                     }
                                 }
                                 .opacity(appear ? 1 : 0)
@@ -96,8 +112,32 @@ struct DashboardView: View {
                 withAnimation(.easeOut(duration: 0.7)) { appear = true }
             }
             .sheet(item: $selectedProject) { project in
-                ProjectDetailSheet(project: project)
+                ProjectDetailSheet(
+                    project: project,
+                    onEdit: { editingProject = project },
+                    onDelete: {
+                        projectToDelete = project
+                        showDeleteConfirm = true
+                    }
+                )
+                .environmentObject(store)
+            }
+            .sheet(item: $editingProject) { project in
+                EditProjectSheet(project: project)
                     .environmentObject(store)
+            }
+            .alert("Delete Project?", isPresented: $showDeleteConfirm) {
+                Button("Cancel", role: .cancel) { projectToDelete = nil }
+                Button("Delete", role: .destructive) {
+                    if let p = projectToDelete,
+                       let idx = store.projects.firstIndex(where: { $0.id == p.id }) {
+                        withAnimation { store.deleteProject(at: IndexSet(integer: idx)) }
+                    }
+                    projectToDelete = nil
+                    selectedProject = nil
+                }
+            } message: {
+                Text("This will permanently remove \"\(projectToDelete?.name ?? "")\". This cannot be undone.")
             }
         }
     }
@@ -187,20 +227,44 @@ private struct FeatureMark: View {
 // MARK: - Dashboard Header
 private struct DashboardHeader: View {
     @EnvironmentObject var store: CarboneStore
+    @AppStorage("carbone_country") private var savedCountry = AppCountry.india.rawValue
+    @State private var showCurrencyPicker = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(greeting)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(CarboneTheme.textMuted)
-            Text(store.displayName.isEmpty ? "Dashboard" : store.displayName)
-                .font(.system(size: 26, weight: .bold, design: .serif))
-                .foregroundColor(CarboneTheme.textPrimary)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(greeting)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(CarboneTheme.textMuted)
+                Text(store.displayName.isEmpty ? "Dashboard" : store.displayName)
+                    .font(.system(size: 26, weight: .bold, design: .serif))
+                    .foregroundColor(CarboneTheme.textPrimary)
+            }
+            Spacer()
+            Button {
+                showCurrencyPicker = true
+            } label: {
+                HStack(spacing: 5) {
+                    Text(store.userCountry.currencyCode)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(CarboneTheme.forestMid)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(CarboneTheme.forestMid)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(CarboneTheme.forestMid.opacity(0.08))
+                .cornerRadius(20)
+            }
+            .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 22)
         .padding(.top, 20)
         .padding(.bottom, 14)
+        .sheet(isPresented: $showCurrencyPicker) {
+            CurrencyPickerSheet(store: store, savedCountry: $savedCountry)
+        }
     }
 
     private var greeting: String {
@@ -208,6 +272,72 @@ private struct DashboardHeader: View {
         if h < 12 { return "Good morning" }
         if h < 17 { return "Good afternoon" }
         return "Good evening"
+    }
+}
+
+// MARK: - Currency Picker Sheet
+private struct CurrencyPickerSheet: View {
+    @ObservedObject var store: CarboneStore
+    @Binding var savedCountry: String
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                CarboneTheme.sandLight.ignoresSafeArea()
+                List {
+                    ForEach(AppCountry.allCases) { country in
+                        Button {
+                            store.userCountry = country
+                            savedCountry = country.rawValue
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 14) {
+                                Text(flagEmoji(country))
+                                    .font(.system(size: 22))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(country.rawValue)
+                                        .font(CarboneFont.subheading(14))
+                                        .foregroundColor(CarboneTheme.textPrimary)
+                                    Text("\(country.currencyCode) · \(country.currencySymbol)")
+                                        .font(CarboneFont.label(12))
+                                        .foregroundColor(CarboneTheme.textMuted)
+                                }
+                                Spacer()
+                                if store.userCountry == country {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(CarboneTheme.leafGreen)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+            }
+            .navigationTitle("Currency / Region")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(CarboneFont.subheading(14))
+                        .foregroundColor(CarboneTheme.forestMid)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func flagEmoji(_ country: AppCountry) -> String {
+        switch country {
+        case .india: return "🇮🇳"
+        case .usa: return "🇺🇸"
+        case .eu: return "🇪🇺"
+        case .uk: return "🇬🇧"
+        case .other: return "🌐"
+        }
     }
 }
 
@@ -239,7 +369,7 @@ private struct DashStat: View {
     let iconColor: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 10) {
             ZStack {
                 Circle()
                     .fill(iconColor.opacity(0.1))
@@ -253,6 +383,7 @@ private struct DashStat: View {
                 .foregroundColor(CarboneTheme.textPrimary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+                .multilineTextAlignment(.center)
             Text(label)
                 .font(CarboneFont.label(11))
                 .foregroundColor(CarboneTheme.textMuted)
@@ -346,6 +477,8 @@ private struct MetricChip: View {
 // MARK: - Project Detail Sheet
 struct ProjectDetailSheet: View {
     let project: CarbonProject
+    var onEdit: () -> Void
+    var onDelete: () -> Void
     @EnvironmentObject var store: CarboneStore
     @Environment(\.dismiss) var dismiss
 
@@ -370,13 +503,22 @@ struct ProjectDetailSheet: View {
                         }
                         .font(CarboneFont.label(13))
                         .foregroundColor(CarboneTheme.textOnDarkSub)
-                        Text(project.landCategory.rawValue)
-                            .font(CarboneFont.label(11))
-                            .foregroundColor(CarboneTheme.mintAccent)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(CarboneTheme.mintAccent.opacity(0.12))
-                            .cornerRadius(20)
+                        HStack(spacing: 8) {
+                            Text(project.landCategory.rawValue)
+                                .font(CarboneFont.label(11))
+                                .foregroundColor(CarboneTheme.mintAccent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(CarboneTheme.mintAccent.opacity(0.12))
+                                .cornerRadius(20)
+                            Text(project.practice.rawValue)
+                                .font(CarboneFont.label(11))
+                                .foregroundColor(CarboneTheme.goldWarm)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(CarboneTheme.goldWarm.opacity(0.12))
+                                .cornerRadius(20)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(24)
@@ -395,22 +537,41 @@ struct ProjectDetailSheet: View {
                     }
                     .padding(20)
 
-                    Divider().padding(.horizontal, 20)
+                    // Action buttons
+                    VStack(spacing: 12) {
+                        Button {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onEdit() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "pencil")
+                                    .font(.system(size: 14, weight: .medium))
+                                Text("Edit Project")
+                                    .font(CarboneFont.subheading(15))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(CarboneTheme.forestMid)
+                            .cornerRadius(14)
+                        }
 
-                    Button {
-                        if let idx = store.projects.firstIndex(where: { $0.id == project.id }) {
-                            store.deleteProject(at: IndexSet(integer: idx))
+                        Button {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onDelete() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 13))
+                                Text("Delete Project")
+                                    .font(CarboneFont.body(14))
+                            }
+                            .foregroundColor(CarboneTheme.danger)
                         }
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "trash")
-                            Text("Remove Project")
-                        }
-                        .font(CarboneFont.body(14))
-                        .foregroundColor(CarboneTheme.danger)
-                        .padding(.vertical, 16)
+                        .padding(.top, 4)
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 30)
 
                     Spacer().frame(height: 40)
                 }
@@ -425,6 +586,166 @@ struct ProjectDetailSheet: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Edit Project Sheet
+struct EditProjectSheet: View {
+    @EnvironmentObject var store: CarboneStore
+    @Environment(\.dismiss) var dismiss
+
+    let project: CarbonProject
+
+    @State private var name: String = ""
+    @State private var location: String = ""
+    @State private var areaText: String = ""
+    @State private var unit: AreaUnit = .hectares
+    @State private var landCategory: LandCategory = .cropland
+    @State private var practice: FarmingPractice = .conventional
+    @State private var creditTier: CreditTier = .verified
+    @State private var timeHorizon: Int = 10
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                CarboneTheme.sandLight.ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        // Project Info
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Project Info")
+                                .font(CarboneFont.subheading(15))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Project Name")
+                                TextField("Project name", text: $name)
+                                    .fieldStyle()
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Location")
+                                TextField("Location", text: $location)
+                                    .fieldStyle()
+                            }
+                        }
+                        .carboneCard()
+
+                        // Land Details
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Land Details")
+                                .font(CarboneFont.subheading(15))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    FieldLabel("Area")
+                                    TextField("0.0", text: $areaText)
+                                        .keyboardType(.decimalPad)
+                                        .fieldStyle()
+                                }
+                                VStack(alignment: .leading, spacing: 6) {
+                                    FieldLabel("Unit")
+                                    Picker("Unit", selection: $unit) {
+                                        ForEach(AreaUnit.allCases) { Text($0.rawValue).tag($0) }
+                                    }
+                                    .pickerStyle(.menu)
+                                    .tint(CarboneTheme.forestMid)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 10)
+                                    .background(CarboneTheme.sandLight)
+                                    .cornerRadius(10)
+                                }
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Land Category")
+                                Picker("Category", selection: $landCategory) {
+                                    ForEach(LandCategory.allCases) { Text($0.rawValue).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Farming Practice")
+                                Picker("Practice", selection: $practice) {
+                                    ForEach(FarmingPractice.allCases) { Text($0.rawValue).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                        }
+                        .carboneCard()
+
+                        // Finance
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Finance")
+                                .font(CarboneFont.subheading(15))
+                                .foregroundColor(CarboneTheme.textPrimary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Credit Tier")
+                                Picker("Tier", selection: $creditTier) {
+                                    ForEach(CreditTier.allCases) { Text($0.rawValue).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                FieldLabel("Time Horizon")
+                                Stepper("\(timeHorizon) years", value: $timeHorizon, in: 1...30)
+                                    .font(CarboneFont.body(14))
+                                    .foregroundColor(CarboneTheme.textPrimary)
+                            }
+                        }
+                        .carboneCard()
+
+                        Spacer().frame(height: 60)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
+                }
+            }
+            .navigationTitle("Edit Project")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") { dismiss() }
+                        .font(CarboneFont.body(14))
+                        .foregroundColor(CarboneTheme.textMuted)
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Save") { saveChanges() }
+                        .font(CarboneFont.subheading(15))
+                        .foregroundColor(canSave ? CarboneTheme.forestMid : CarboneTheme.textMuted)
+                        .disabled(!canSave)
+                }
+            }
+        }
+        .onAppear { loadProject() }
+    }
+
+    private var canSave: Bool {
+        name.trimmingCharacters(in: .whitespaces).count >= 2 &&
+        location.trimmingCharacters(in: .whitespaces).count >= 2 &&
+        (Double(areaText) ?? 0) > 0
+    }
+
+    private func loadProject() {
+        name = project.name
+        location = project.location
+        areaText = String(format: "%g", project.areaValue)
+        unit = project.unit
+        landCategory = project.landCategory
+        practice = project.practice
+        creditTier = project.creditTier
+        timeHorizon = project.timeHorizon
+    }
+
+    private func saveChanges() {
+        var updated = project
+        updated.name = name.trimmingCharacters(in: .whitespaces)
+        updated.location = location.trimmingCharacters(in: .whitespaces)
+        updated.areaValue = Double(areaText) ?? project.areaValue
+        updated.unit = unit
+        updated.landCategory = landCategory
+        updated.practice = practice
+        updated.creditTier = creditTier
+        updated.timeHorizon = timeHorizon
+        store.updateProject(updated)
+        dismiss()
     }
 }
 

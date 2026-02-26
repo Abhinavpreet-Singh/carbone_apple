@@ -40,7 +40,9 @@ struct OnboardingView: View {
     @State private var appear = false
     @FocusState private var isFocused: Bool
 
-    private var canAdvanceStep0: Bool { username.trimmingCharacters(in: .whitespaces).count >= 2 }
+    private var canAdvanceStep0: Bool {
+        username.trimmingCharacters(in: .whitespaces).count >= 2
+    }
     private var canAdvanceStep1: Bool { selectedCountry != nil }
     private var canFinish: Bool { selectedRole != nil }
 
@@ -267,6 +269,8 @@ private struct NameStep: View {
                     .font(.system(size: 42, weight: .bold, design: .serif))
                     .tracking(6)
                     .foregroundColor(.white)
+                    .frame(height: 50, alignment: .leading)
+                    .clipped()
                     .opacity(appeared ? 1 : 0)
                     .animation(.easeOut(duration: 0.55).delay(0.1), value: appeared)
 

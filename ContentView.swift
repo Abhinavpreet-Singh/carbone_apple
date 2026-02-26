@@ -1,6 +1,5 @@
 import SwiftUI
 
-// MARK: - App Phase
 private enum AppPhase {
     case splash
     case onboarding
@@ -8,7 +7,6 @@ private enum AppPhase {
     case app
 }
 
-// MARK: - Root Content View
 struct ContentView: View {
     @StateObject private var store = CarboneStore()
     @AppStorage("carbone_username") private var savedUsername = ""
@@ -24,7 +22,6 @@ struct ContentView: View {
             case .splash:
                 SplashView {
                     withAnimation(.easeIn(duration: 0.25)) {
-                        // If user already onboarded → skip onboarding
                         phase = savedUsername.isEmpty ? .onboarding : .app
                     }
                 }
@@ -60,7 +57,6 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.4), value: phase)
         .onAppear {
-            // Hydrate store with persisted user info
             store.displayName = savedUsername
             store.userRole    = savedRole
             store.userCountry = AppCountry(rawValue: savedCountry) ?? .india
@@ -83,7 +79,7 @@ struct MainTabView: View {
                         .environmentObject(store)
                         .transition(.opacity)
                 case .calculator:
-                    CalculatorView()
+                    CalculatorView(activeTab: $activeTab)
                         .environmentObject(store)
                         .transition(.opacity)
                 case .learn:
@@ -91,10 +87,6 @@ struct MainTabView: View {
                         .transition(.opacity)
                 case .market:
                     MarketView()
-                        .environmentObject(store)
-                        .transition(.opacity)
-                case .settings:
-                    SettingsView()
                         .environmentObject(store)
                         .transition(.opacity)
                 }

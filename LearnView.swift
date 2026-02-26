@@ -242,14 +242,14 @@ struct LearnCardDetailSheet: View {
     
     func keyTakeaway(for card: LearnCard) -> String {
         switch card.tag {
-        case "Basics":      return "1 carbon credit = 1 tonne of CO₂ removed or avoided."
-        case "Science":     return "IPCC Tier-1 defaults provide a standardized, globally accepted baseline."
-        case "Markets":     return "India's CCTS is creating domestic demand for agricultural carbon credits."
-        case "Farming":     return "No-till + cover crops can double your carbon sequestration rate."
-        case "Process":     return "Small farmers can pool via aggregators to meet minimum registry thresholds."
-        case "Blue Carbon":  return "Mangroves are the most carbon-dense ecosystems on Earth."
-        case "Access":      return "Offline tools eliminate connectivity as a barrier to climate participation."
-        default:            return "Understanding carbon markets is the first step to participating in them."
+        case "Basics":   return "1 carbon credit = 1 tonne of CO₂ removed or avoided. Globally standardised."
+        case "Science":  return "IPCC Tier-1 defaults are a globally accepted baseline used by every registry."
+        case "Markets":  return "Carbon markets exist on every continent — voluntary and compliance."
+        case "Farming":  return "No-till + cover crops can double your sequestration rate, anywhere in the world."
+        case "Process":  return "Small farmers worldwide can pool via aggregators to meet minimum thresholds."
+        case "Wetlands": return "Mangroves and wetlands are the most carbon-dense ecosystems on Earth."
+        case "Access":   return "Offline tools eliminate connectivity as a barrier to climate participation."
+        default:         return "Understanding carbon markets is the first step to participating in them."
         }
     }
 }
@@ -258,11 +258,14 @@ struct LearnCardDetailSheet: View {
 
 private struct CarbonFactBanner: View {
     private let facts = [
-        "🌱 India has 4.6 million hectares suitable for carbon farming",
-        "💰 Carbon prices are expected to reach ₹4,000/tCO₂ by 2030",
-        "🌊 Mangroves sequester carbon 5× faster than tropical forests",
-        "🚀 India's voluntary carbon market grew 40% in 2024",
-        "🌾 No-till farming also saves 30–40% on fuel costs"
+        "The global voluntary carbon market surpassed $2 billion in 2023 and is projected to reach $50B by 2030",
+        "Mangroves sequester carbon up to 6× faster than tropical forests — and cover just 0.1% of Earth's land",
+        "Over 140 countries have net-zero targets covering 90% of global GDP — all need carbon offsets to get there",
+        "Small-scale land owners hold more than 40% of the world's carbon-sequestering forests and soils",
+        "No-till cultivation saves 30–40% on fuel costs while boosting soil carbon year on year",
+        "The EU ETS set a record price of €98/tCO₂ in 2023 — driving global voluntary prices higher",
+        "Agroforestry could sequester up to 1.1 billion tonnes of CO₂ globally every year if widely adopted",
+        "CORSIA requires all international airlines to offset growth in CO₂ from 2019 baseline levels"
     ]
     @State private var currentIdx = 0
     

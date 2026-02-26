@@ -387,7 +387,6 @@ enum AppTab: String, CaseIterable {
     case calculator = "Calculator"
     case learn      = "Learn"
     case market     = "Market"
-    case settings   = "Profile"
 
     var icon: String {
         switch self {
@@ -395,7 +394,6 @@ enum AppTab: String, CaseIterable {
         case .calculator: return "leaf.fill"
         case .learn:      return "book.fill"
         case .market:     return "chart.line.uptrend.xyaxis"
-        case .settings:   return "person.fill"
         }
     }
 }
@@ -434,15 +432,15 @@ let learnCards: [LearnCard] = [
     ),
     LearnCard(
         icon: "🌾",
-        title: "Best Practices for Farmers",
-        body: "No-till cultivation, crop rotation, cover cropping, composting, and agroforestry are proven carbon-positive practices. Combining two or more can multiply sequestration rates 1.5× to 2.5× over conventional methods.",
+        title: "Best Practices for Land Owners",
+        body: "No-till cultivation, cover cropping, composting, agroforestry, and rotational grazing are proven carbon-positive practices worldwide. Combining two or more can multiply sequestration rates 1.5× to 2.5× over conventional methods — whether you farm in Asia, Africa, or the Americas.",
         tag: "Farming",
         accent: CarboneTheme.mintAccent
     ),
     LearnCard(
         icon: "📋",
         title: "How to Get Verified",
-        body: "Projects need baseline documentation, monitoring plans, and third-party audits. Small farmers can use aggregator platforms that pool multiple small landholders to meet minimum thresholds (~50 tCO₂/yr for most registries).",
+        body: "Projects need baseline documentation, monitoring plans, and third-party audits from accredited verifiers (Verra, Gold Standard, ACR). Small farmers worldwide can use aggregator platforms — like South Pole, EcoAct, or Terrasos — that pool multiple small landholders to meet minimum thresholds (~50 tCO₂/yr for most registries).",
         tag: "Process",
         accent: CarboneTheme.forestMid
     ),

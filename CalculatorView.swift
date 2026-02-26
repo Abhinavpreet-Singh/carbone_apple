@@ -1,6 +1,5 @@
 import SwiftUI
 
-// MARK: - Calculator State Machine
 enum CalcStep: Int, CaseIterable {
     case projectInfo = 0
     case landDetails = 1
@@ -25,11 +24,11 @@ enum CalcStep: Int, CaseIterable {
     }
 }
 
-// MARK: - Main Calculator View
 
 struct CalculatorView: View {
     @EnvironmentObject var store: CarboneStore
-    
+    @Binding var activeTab: AppTab
+
     // Form state
     @State private var currentStep: CalcStep = .projectInfo
     @State private var projectName   = ""
@@ -146,7 +145,10 @@ struct CalculatorView: View {
     
     private var canAdvance: Bool {
         switch currentStep {
-        case .projectInfo: return true  // optional fields
+        case .projectInfo:
+            let hasName = projectName.trimmingCharacters(in: .whitespaces).count >= 2
+            let hasLocation = locationText.trimmingCharacters(in: .whitespaces).count >= 2
+            return hasName && hasLocation
         case .landDetails: return areaValue > 0
         case .finance:     return true
         case .results:     return false
@@ -156,7 +158,7 @@ struct CalculatorView: View {
     private func saveProject() {
         let p = CarbonProject(
             name: projectName.isEmpty ? "My Carbon Project" : projectName,
-            location: locationText.isEmpty ? "India" : locationText,
+            location: locationText.isEmpty ? "My Land" : locationText,
             areaValue: areaValue,
             unit: areaUnit,
             landCategory: landCategory,
@@ -170,8 +172,15 @@ struct CalculatorView: View {
         )
         store.addProject(p)
         withAnimation(.spring()) { showSavedBanner = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            withAnimation { showSavedBanner = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+            withAnimation(.easeInOut(duration: 0.4)) {
+                showSavedBanner = false
+                activeTab = .dashboard
+            }
+            // Reset so user can start a new project
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                withAnimation { reset() }
+            }
         }
     }
     
@@ -408,6 +417,18 @@ struct LandDetailsStep: View {
                     .background(CarboneTheme.forestMid)
                     .cornerRadius(12)
                 }
+
+                // Online-only notice
+                HStack(spacing: 6) {
+                    Image(systemName: "wifi")
+                        .font(.system(size: 11))
+                        .foregroundColor(CarboneTheme.goldWarm)
+                    Text("Requires internet connection  ·  Offline drawing coming soon")
+                        .font(CarboneFont.label(10))
+                        .foregroundColor(CarboneTheme.textMuted)
+                }
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
                 if !areaText.isEmpty {
                     Label("Area set: \(areaText) \(unit.rawValue)", systemImage: "checkmark.circle.fill")
                         .font(CarboneFont.label(11))
@@ -629,7 +650,7 @@ private struct SavedBanner: View {
 
 // MARK: - Field Helpers
 
-private struct FieldLabel: View {
+struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
